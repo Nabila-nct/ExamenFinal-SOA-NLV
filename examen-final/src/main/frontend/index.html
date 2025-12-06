@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Cursos - API REST</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .card h2 {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            width: 100%;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: scale(1.02);
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        .button-group button {
+            flex: 1;
+        }
+        .result-box {
+            background: #f5f5f5;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        .success {
+            color: #27ae60;
+            background: #f0fff4;
+            border-left-color: #27ae60;
+        }
+        .error {
+            color: #e74c3c;
+            background: #fff5f5;
+            border-left-color: #e74c3c;
+        }
+        .info {
+            color: #3498db;
+            background: #f0f8ff;
+            border-left-color: #3498db;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .courses-list {
+            margin-top: 20px;
+        }
+        .course-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .course-info {
+            flex: 1;
+        }
+        .course-info strong {
+            color: #667eea;
+            font-size: 1.1em;
+        }
+        .course-item button {
+            width: auto;
+            padding: 8px 15px;
+            margin: 0 5px;
+            font-size: 0.9em;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📚 Gestión Educativa Unificada</h1>
+        <p>Sistema Integrado: SOAP (Alumnos) + REST (Cursos)</p>
+    </div>
+
+    <div class="container">
+        <!-- ==================== SECCIÓN ALUMNOS (SOAP) ==================== -->
+        
+        <!-- Tarjeta 1: Registrar Alumno -->
+        <div class="card">
+            <h2>👨‍🎓 Registrar Alumno (SOAP)</h2>
+            
+            <div class="form-group">
+                <label for="nombreAlumno">Nombre del Alumno:</label>
+                <input type="text" id="nombreAlumno" placeholder="Ej: Juan Pérez">
+            </div>
+
+            <div class="form-group">
+                <label for="matriculaAlumno">Matrícula:</label>
+                <input type="text" id="matriculaAlumno" placeholder="Ej: 2024001">
+            </div>
+
+            <button onclick="registrarAlumno()">✅ Registrar Alumno</button>
+            
+            <div id="resultadoRegistroAlumno" class="result-box" style="display:none;"></div>
+        </div>
+
+        <!-- Tarjeta 2: Eliminar Alumno -->
+        <div class="card">
+            <h2>🗑️ Eliminar Alumno (SOAP)</h2>
+            
+            <div class="form-group">
+                <label for="matriculaEliminar">Matrícula a Eliminar:</label>
+                <input type="text" id="matriculaEliminar" placeholder="Ej: 2024001">
+            </div>
+
+            <button onclick="eliminarAlumno()">❌ Eliminar Alumno</button>
+            
+            <div id="resultadoEliminarAlumno" class="result-box" style="display:none;"></div>
+        </div>
+
+        <!-- ==================== SECCIÓN CURSOS (REST) ==================== -->
+        
+        <!-- Tarjeta 3: Crear Curso -->
+        <div class="card">
+            <h2>➕ Crear Curso (REST)</h2>
+            
+            <div class="form-group">
+                <label for="nombreCurso">Nombre del Curso:</label>
+                <input type="text" id="nombreCurso" placeholder="Ej: Programación en Java">
+            </div>
+
+            <div class="form-group">
+                <label for="descripcion">Descripción:</label>
+                <input type="text" id="descripcion" placeholder="Descripción del curso">
+            </div>
+
+            <div class="form-group">
+                <label for="fechaInicio">Fecha de Inicio:</label>
+                <input type="date" id="fechaInicio">
+            </div>
+
+            <div class="form-group">
+                <label for="profesor">Profesor:</label>
+                <input type="text" id="profesor" placeholder="Nombre del profesor">
+            </div>
+
+            <button onclick="crearCurso()">✅ Crear Curso</button>
+            
+            <div id="resultadoCrear" class="result-box" style="display:none;"></div>
+        </div>
+
+        <!-- Tarjeta 4: Listar Cursos -->
+        <div class="card">
+            <h2>📋 Lista de Cursos (REST)</h2>
+            
+            <button onclick="listarCursos()">🔄 Cargar Cursos</button>
+            <button onclick="refrescar()" style="background: #764ba2;">🔃 Actualizar Página</button>
+            
+            <div id="listaResultado" class="courses-list"></div>
+        </div>
+
+        <!-- Tarjeta 5: Buscar Curso -->
+        <div class="card">
+            <h2>🔍 Buscar Curso (REST)</h2>
+            
+            <div class="form-group">
+                <label for="idBuscar">ID del Curso:</label>
+                <input type="number" id="idBuscar" placeholder="Ingresa el ID del curso">
+            </div>
+
+            <button onclick="buscarCurso()">🔎 Buscar</button>
+            
+            <div id="resultadoBuscar" class="result-box" style="display:none;"></div>
+        </div>
+
+        <!-- Tarjeta 6: Editar Curso -->
+        <div class="card">
+            <h2>✏️ Editar Curso (REST)</h2>
+            
+            <div class="form-group">
+                <label for="idEditar">ID del Curso:</label>
+                <input type="number" id="idEditar" placeholder="ID del curso a editar">
+            </div>
+
+            <div class="form-group">
+                <label for="nuevoNombre">Nuevo Nombre:</label>
+                <input type="text" id="nuevoNombre" placeholder="Nuevo nombre del curso">
+            </div>
+
+            <div class="form-group">
+                <label for="nuevaDescripcion">Nueva Descripción:</label>
+                <input type="text" id="nuevaDescripcion" placeholder="Nueva descripción">
+            </div>
+
+            <div class="button-group">
+                <button onclick="editarCurso()">✅ Actualizar</button>
+                <button onclick="eliminarCurso()" style="background: #e74c3c;">🗑️ Eliminar</button>
+            </div>
+            
+            <div id="resultadoEditar" class="result-box" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_REST = 'http://localhost:8080';
+        const API_SOAP = 'http://localhost:8008'; // URL del servicio SOAP
+
+        function mostrarResultado(elementId, mensaje, tipo = 'info') {
+            const elemento = document.getElementById(elementId);
+            elemento.innerHTML = mensaje;
+            elemento.className = `result-box ${tipo}`;
+            elemento.style.display = 'block';
+        }
+
+        // ===================== FUNCIONES PARA ALUMNOS (SOAP) =====================
+
+        async function registrarAlumno() {
+            const nombre = document.getElementById('nombreAlumno').value;
+            const matricula = document.getElementById('matriculaAlumno').value;
+
+            if (!nombre || !matricula) {
+                mostrarResultado('resultadoRegistroAlumno', '❌ Por favor completa todos los campos', 'error');
+                return;
+            }
+
+            mostrarResultado('resultadoRegistroAlumno', '<div class="loading"></div> Registrando alumno...', 'info');
+
+            try {
+                // Usar el endpoint proxy REST que consume SOAP
+                const respuesta = await fetch(`${API_REST}/api/soap/registrar-alumno`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nombre: nombre,
+                        matricula: matricula
+                    })
+                });
+
+                if (respuesta.ok) {
+                    const mensaje = await respuesta.text();
+                    mostrarResultado('resultadoRegistroAlumno', `✅ Alumno registrado exitosamente!\n\nNombre: ${nombre}\nMatrícula: ${matricula}`, 'success');
+                    document.getElementById('nombreAlumno').value = '';
+                    document.getElementById('matriculaAlumno').value = '';
+                } else {
+                    const error = await respuesta.text();
+                    mostrarResultado('resultadoRegistroAlumno', `❌ Error: ${error}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoRegistroAlumno', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function eliminarAlumno() {
+            const matricula = document.getElementById('matriculaEliminar').value;
+
+            if (!matricula) {
+                mostrarResultado('resultadoEliminarAlumno', '❌ Por favor ingresa una matrícula', 'error');
+                return;
+            }
+
+            if (!confirm('¿Estás seguro de que deseas eliminar este alumno?')) {
+                return;
+            }
+
+            mostrarResultado('resultadoEliminarAlumno', '<div class="loading"></div> Eliminando alumno...', 'info');
+
+            try {
+                // Usar el endpoint proxy REST que consume SOAP
+                const respuesta = await fetch(`${API_REST}/api/soap/eliminar-alumno`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        matricula: matricula
+                    })
+                });
+
+                if (respuesta.ok) {
+                    const mensaje = await respuesta.text();
+                    mostrarResultado('resultadoEliminarAlumno', '✅ Alumno eliminado exitosamente!', 'success');
+                    document.getElementById('matriculaEliminar').value = '';
+                } else {
+                    const error = await respuesta.text();
+                    mostrarResultado('resultadoEliminarAlumno', `❌ Error: ${error}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoEliminarAlumno', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // ===================== FUNCIONES PARA CURSOS (REST) =====================
+
+        async function crearCurso() {
+            const nombre = document.getElementById('nombreCurso').value;
+            const descripcion = document.getElementById('descripcion').value;
+            const fechaInicio = document.getElementById('fechaInicio').value;
+            const profesor = document.getElementById('profesor').value;
+
+            if (!nombre || !fechaInicio) {
+                mostrarResultado('resultadoCrear', '❌ Por favor completa los campos requeridos', 'error');
+                return;
+            }
+
+            mostrarResultado('resultadoCrear', '<div class="loading"></div> Creando curso...', 'info');
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nombre: nombre,
+                        descripcion: descripcion,
+                        fechaInicio: fechaInicio,
+                        profesor: profesor
+                    })
+                });
+
+                if (respuesta.ok) {
+                    const curso = await respuesta.json();
+                    mostrarResultado('resultadoCrear', `✅ Curso creado exitosamente!\n\nID: ${curso.id}\nNombre: ${curso.nombre}`, 'success');
+                    document.getElementById('nombreCurso').value = '';
+                    document.getElementById('descripcion').value = '';
+                    document.getElementById('fechaInicio').value = '';
+                    document.getElementById('profesor').value = '';
+                    listarCursos();
+                } else {
+                    mostrarResultado('resultadoCrear', `❌ Error al crear curso: ${respuesta.status}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCrear', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function listarCursos() {
+            const listaElemento = document.getElementById('listaResultado');
+            listaElemento.innerHTML = '<div class="loading"></div> Cargando cursos...';
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos`);
+                
+                if (respuesta.ok) {
+                    const cursos = await respuesta.json();
+                    
+                    if (cursos.length === 0) {
+                        listaElemento.innerHTML = '<p style="text-align: center; color: #999;">No hay cursos registrados</p>';
+                    } else {
+                        listaElemento.innerHTML = cursos.map(curso => `
+                            <div class="course-item">
+                                <div class="course-info">
+                                    <strong>ID: ${curso.id}</strong><br>
+                                    📚 ${curso.nombre}<br>
+                                    <small>${curso.descripcion || 'Sin descripción'}</small><br>
+                                    📅 ${curso.fechaInicio || 'Sin fecha'}<br>
+                                    👨‍🏫 ${curso.profesor || 'Sin asignar'}
+                                </div>
+                                <div>
+                                    <button onclick="selectCursoEditar(${curso.id}, '${curso.nombre}')">Editar</button>
+                                    <button onclick="eliminarCursoDirecto(${curso.id})" style="background: #e74c3c;">Eliminar</button>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                } else {
+                    listaElemento.innerHTML = `<p style="color: red;">❌ Error al cargar: ${respuesta.status}</p>`;
+                }
+            } catch (error) {
+                listaElemento.innerHTML = `<p style="color: red;">❌ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function buscarCurso() {
+            const id = document.getElementById('idBuscar').value;
+
+            if (!id) {
+                mostrarResultado('resultadoBuscar', '❌ Por favor ingresa un ID', 'error');
+                return;
+            }
+
+            mostrarResultado('resultadoBuscar', '<div class="loading"></div> Buscando...', 'info');
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos/${id}`);
+                
+                if (respuesta.ok) {
+                    const curso = await respuesta.json();
+                    const mensaje = `
+✅ Curso encontrado:
+━━━━━━━━━━━━━━━━━━━━━━━━━
+ID: ${curso.id}
+Nombre: ${curso.nombre}
+Descripción: ${curso.descripcion || 'N/A'}
+Fecha de Inicio: ${curso.fechaInicio || 'N/A'}
+Profesor: ${curso.profesor || 'N/A'}
+                    `;
+                    mostrarResultado('resultadoBuscar', mensaje, 'success');
+                } else if (respuesta.status === 404) {
+                    mostrarResultado('resultadoBuscar', '❌ Curso no encontrado', 'error');
+                } else {
+                    mostrarResultado('resultadoBuscar', `❌ Error: ${respuesta.status}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoBuscar', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        function selectCursoEditar(id, nombre) {
+            document.getElementById('idEditar').value = id;
+            document.getElementById('nuevoNombre').value = nombre;
+            document.querySelector('.card:nth-child(6)').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function editarCurso() {
+            const id = document.getElementById('idEditar').value;
+            const nuevoNombre = document.getElementById('nuevoNombre').value;
+            const nuevaDescripcion = document.getElementById('nuevaDescripcion').value;
+
+            if (!id || !nuevoNombre) {
+                mostrarResultado('resultadoEditar', '❌ Por favor completa los campos requeridos', 'error');
+                return;
+            }
+
+            mostrarResultado('resultadoEditar', '<div class="loading"></div> Actualizando...', 'info');
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nombre: nuevoNombre,
+                        descripcion: nuevaDescripcion
+                    })
+                });
+
+                if (respuesta.ok) {
+                    mostrarResultado('resultadoEditar', '✅ Curso actualizado exitosamente!', 'success');
+                    listarCursos();
+                } else {
+                    mostrarResultado('resultadoEditar', `❌ Error al actualizar: ${respuesta.status}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoEditar', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function eliminarCurso() {
+            const id = document.getElementById('idEditar').value;
+
+            if (!id) {
+                mostrarResultado('resultadoEditar', '❌ Por favor ingresa un ID', 'error');
+                return;
+            }
+
+            if (!confirm('¿Estás seguro de que deseas eliminar este curso?')) {
+                return;
+            }
+
+            mostrarResultado('resultadoEditar', '<div class="loading"></div> Eliminando...', 'info');
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (respuesta.ok) {
+                    mostrarResultado('resultadoEditar', '✅ Curso eliminado exitosamente!', 'success');
+                    document.getElementById('idEditar').value = '';
+                    document.getElementById('nuevoNombre').value = '';
+                    listarCursos();
+                } else {
+                    mostrarResultado('resultadoEditar', `❌ Error al eliminar: ${respuesta.status}`, 'error');
+                }
+            } catch (error) {
+                mostrarResultado('resultadoEditar', `❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function eliminarCursoDirecto(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este curso?')) {
+                return;
+            }
+
+            try {
+                const respuesta = await fetch(`${API_REST}/api/cursos/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (respuesta.ok) {
+                    listarCursos();
+                } else {
+                    alert('Error al eliminar el curso');
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function refrescar() {
+            location.reload();
+        }
+
+        // Cargar cursos al abrir la página
+        window.addEventListener('load', () => {
+            listarCursos();
+            document.getElementById('fechaInicio').valueAsDate = new Date();
+        });
+    </script>
+</body>
+</html>
